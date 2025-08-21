@@ -95,7 +95,7 @@ func (c *Client) generateGeminiContent(ctx context.Context, modelID string, prom
 
 // GenerateText は、与えられたプロンプトに基づいてテキストを生成します。
 func (c *Client) GenerateText(ctx context.Context, prompt string) (string, error) {
-	return c.generateGeminiContent(ctx, "gemini-2.5-pro", prompt, "", nil)
+	return c.generateGeminiContent(ctx, "gemini-2.5-flash-lite", prompt, "", nil)
 }
 
 // GenerateTextFromImage は、画像とプロンプトに基づいてテキストを生成します。
@@ -110,8 +110,8 @@ func (c *Client) GenerateTextFromImage(ctx context.Context, prompt string, image
 	if err != nil {
 		return "", err
 	}
-	
-	return c.generateGeminiContent(ctx, "gemini-2.5-pro", prompt, resp.Header.Get("Content-Type"), imageData)
+
+	return c.generateGeminiContent(ctx, "gemini-2.5-flash-lite", prompt, resp.Header.Get("Content-Type"), imageData)
 }
 
 // GenerateImage は、与えられたプロンプトに基づいて画像を生成します。
