@@ -25,49 +25,14 @@ type TicketCommand struct {
 	Log   interfaces.Logger
 }
 
+// GetCommandDef is no longer needed as a slash command.
 func (c *TicketCommand) GetCommandDef() *discordgo.ApplicationCommand {
-	return &discordgo.ApplicationCommand{
-		Name:                     "ticket-setup",
-		Description:              "チケット作成パネルをこのチャンネルに設置します",
-		DefaultMemberPermissions: int64Ptr(discordgo.PermissionManageGuild),
-		Options: []*discordgo.ApplicationCommandOption{
-			{Type: discordgo.ApplicationCommandOptionChannel, Name: "category", Description: "チケットが作成されるカテゴリ", ChannelTypes: []discordgo.ChannelType{discordgo.ChannelTypeGuildCategory}, Required: true},
-			{Type: discordgo.ApplicationCommandOptionRole, Name: "staff_role", Description: "チケットに対応するスタッフのロール", Required: true},
-		},
-	}
+	return nil
 }
 
+// Handle is no longer needed as a slash command.
 func (c *TicketCommand) Handle(s *discordgo.Session, i *discordgo.InteractionCreate) {
-	categoryID := i.ApplicationCommandData().Options[0].ChannelValue(s).ID
-	staffRoleID := i.ApplicationCommandData().Options[1].RoleValue(s, i.GuildID).ID
-
-	config := storage.TicketConfig{
-		PanelChannelID: i.ChannelID,
-		CategoryID:     categoryID,
-		StaffRoleID:    staffRoleID,
-	}
-	if err := c.Store.SaveConfig(i.GuildID, "ticket_config", config); err != nil {
-		c.Log.Error("チケット設定の保存に失敗", "error", err, "guildID", i.GuildID)
-		s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{Type: discordgo.InteractionResponseChannelMessageWithSource, Data: &discordgo.InteractionResponseData{Content: "❌ 設定の保存に失敗しました。", Flags: discordgo.MessageFlagsEphemeral}})
-		return
-	}
-
-	embed := &discordgo.MessageEmbed{
-		Title:       "🎫 サポートチケット",
-		Description: "お問い合わせやサポートが必要な場合は、下のボタンを押してチケットを作成してください。",
-		Color:       0x5865F2,
-	}
-	if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
-		Type: discordgo.InteractionResponseChannelMessageWithSource,
-		Data: &discordgo.InteractionResponseData{
-			Embeds: []*discordgo.MessageEmbed{embed},
-			Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-				discordgo.Button{Label: "チケットを作成", Style: discordgo.SuccessButton, CustomID: CreateTicketButtonID, Emoji: &discordgo.ComponentEmoji{Name: "✉️"}},
-			}}},
-		},
-	}); err != nil {
-		c.Log.Error("Failed to send ticket panel", "error", err)
-	}
+	// This is now handled by /config ticket
 }
 
 func (c *TicketCommand) HandleComponent(s *discordgo.Session, i *discordgo.InteractionCreate) {
@@ -161,7 +126,7 @@ func (c *TicketCommand) createTicket(s *discordgo.Session, i *discordgo.Interact
 		Embeds:  []*discordgo.MessageEmbed{initialEmbed},
 		Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 			discordgo.Button{Label: "チケットを閉じる", Style: discordgo.DangerButton, CustomID: CloseTicketButtonID, Emoji: &discordgo.ComponentEmoji{Name: "🔒"}},
-		}}},
+		}}}
 	}); err != nil {
 		c.Log.Error("Failed to send initial ticket message", "error", err)
 	}
@@ -230,7 +195,7 @@ func (c *TicketCommand) confirmCloseTicket(s *discordgo.Session, i *discordgo.In
 			Embeds: []*discordgo.MessageEmbed{embed},
 			Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 				discordgo.Button{Label: "アーカイブ", Style: discordgo.DangerButton, CustomID: ArchiveTicketButtonID},
-			}}},
+			}}}
 			Flags: discordgo.MessageFlagsEphemeral,
 		},
 	})

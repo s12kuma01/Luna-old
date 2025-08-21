@@ -32,17 +32,17 @@ func RegisterCommands(log interfaces.Logger, db interfaces.DataStore, scheduler 
 	}
 
 	stockCmd := NewStockCommand(appCtx.Store, appCtx.Log)
+	ticketCmd := &TicketCommand{Store: appCtx.Store, Log: appCtx.Log}
 
 	// To add a new command, simply add it to this list.
 	commands := []interfaces.CommandHandler{
 		&ConfigCommand{Store: appCtx.Store, Log: appCtx.Log},
-		&TicketCommand{Store: appCtx.Store, Log: appCtx.Log},
+		// TicketCommand is now handled separately for its components
 		&PingCommand{StartTime: appCtx.StartTime, Store: appCtx.Store},
 		&AskCommand{Log: appCtx.Log, AI: appCtx.AI},
 		&AvatarCommand{},
 		&CalculatorCommand{Log: appCtx.Log},
 		&EmbedCommand{Log: appCtx.Log},
-		&ModerateCommand{Log: appCtx.Log},
 		&PokemonCalculatorCommand{Log: appCtx.Log},
 		&PollCommand{Log: appCtx.Log},
 		&PowerConverterCommand{Log: appCtx.Log},
@@ -55,10 +55,8 @@ func RegisterCommands(log interfaces.Logger, db interfaces.DataStore, scheduler 
 		&ProfileCommand{Log: appCtx.Log, Store: appCtx.Store},
 		&WordCountCommand{Store: appCtx.Store, Log: appCtx.Log},
 		&WordRankingCommand{Store: appCtx.Store, Log: appCtx.Log},
-		&WordConfigCommand{Store: appCtx.Store, Log: appCtx.Log},
 		&RouletteCommand{Log: appCtx.Log},
 		&WTBRCommand{Log: appCtx.Log},
-		&AutoRoleCommand{Store: appCtx.Store, Log: appCtx.Log},
 		// Casino Commands
 		&DailyCommand{Store: appCtx.Store, Log: appCtx.Log},
 		&BalanceCommand{Store: appCtx.Store, Log: appCtx.Log},
@@ -76,9 +74,17 @@ func RegisterCommands(log interfaces.Logger, db interfaces.DataStore, scheduler 
 		// NewShopCommand(appCtx.Store, appCtx.Log),
 	}
 
+	// Register component handlers for TicketCommand
+	for _, id := range ticketCmd.GetComponentIDs() {
+		componentHandlers[id] = ticketCmd
+	}
+
 	for _, cmd := range commands {
 		cmdHandler := cmd // ローカル変数にコピー
 		commandDef := cmdHandler.GetCommandDef()
+		if commandDef == nil {
+			continue // Skip commands that don't have a definition (like ticket now)
+		}
 		commandHandlers[commandDef.Name] = cmdHandler
 		registeredCommands = append(registeredCommands, commandDef)
 
