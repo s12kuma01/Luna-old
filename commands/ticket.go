@@ -124,9 +124,13 @@ func (c *TicketCommand) createTicket(s *discordgo.Session, i *discordgo.Interact
 	if _, err := s.ChannelMessageSendComplex(ch.ID, &discordgo.MessageSend{
 		Content: fmt.Sprintf("<@%s>, <@&%s>", i.Member.User.ID, config.StaffRoleID),
 		Embeds:  []*discordgo.MessageEmbed{initialEmbed},
-		Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-			discordgo.Button{Label: "チケットを閉じる", Style: discordgo.DangerButton, CustomID: CloseTicketButtonID, Emoji: &discordgo.ComponentEmoji{Name: "🔒"}},
-		}}}
+		Components: []discordgo.MessageComponent{
+			discordgo.ActionsRow{
+				Components: []discordgo.MessageComponent{
+					discordgo.Button{Label: "チケットを閉じる", Style: discordgo.DangerButton, CustomID: CloseTicketButtonID, Emoji: &discordgo.ComponentEmoji{Name: "🔒"}},
+				},
+			},
+		},
 	}); err != nil {
 		c.Log.Error("Failed to send initial ticket message", "error", err)
 	}
@@ -151,35 +155,35 @@ func (c *TicketCommand) createTicket(s *discordgo.Session, i *discordgo.Interact
 
 		// Pythonサーバーにリクエストを送信
 		reqData := TextRequest{Prompt: fmt.Sprintf("%s\n\n%s", persona, prompt)} // ペルソナとプロンプトを結合
-		reqJson, _ := json.Marshal(reqData)
-		resp, err := http.Post("http://localhost:5001/generate-text", "application/json", bytes.NewBuffer(reqJson))
-		if err != nil {
-			c.Log.Error("Luna Assistantからの応答取得に失敗 (サーバー接続不可)", "error", err)
-			return
-		}
-		defer resp.Body.Close()
+			reqJson, _ := json.Marshal(reqData)
+			resp, err := http.Post("http://localhost:5001/generate-text", "application/json", bytes.NewBuffer(reqJson))
+			if err != nil {
+				c.Log.Error("Luna Assistantからの応答取得に失敗 (サーバー接続不可)", "error", err)
+				return
+			}
+			defer resp.Body.Close()
 
-		body, _ := io.ReadAll(resp.Body)
-		var textResp TextResponse
-		if err := json.Unmarshal(body, &textResp); err != nil {
-			c.Log.Error("Failed to unmarshal AI response", "error", err)
-			return
-		}
+			body, _ := io.ReadAll(resp.Body)
+			var textResp TextResponse
+			if err := json.Unmarshal(body, &textResp); err != nil {
+				c.Log.Error("Failed to unmarshal AI response", "error", err)
+				return
+			}
 
-		if textResp.Error != "" || resp.StatusCode != http.StatusOK {
-			c.Log.Error("Luna Assistantからの応答取得に失敗", "error", textResp.Error)
-			return
-		}
+			if textResp.Error != "" || resp.StatusCode != http.StatusOK {
+				c.Log.Error("Luna Assistantからの応答取得に失敗", "error", textResp.Error)
+				return
+			}
 
-		aiEmbed := &discordgo.MessageEmbed{
-			Author:      &discordgo.MessageEmbedAuthor{Name: "Luna Assistantによる一次回答", IconURL: s.State.User.AvatarURL("")},
-			Description: textResp.Text,
-			Color:       0x4a8cf7,
-			Footer:      &discordgo.MessageEmbedFooter{Text: "これはLuna Assistantによる自動生成の回答です。問題が解決しない場合は、スタッフの対応をお待ちください。"},
-		}
-		if _, err := s.ChannelMessageSendEmbed(ch.ID, aiEmbed); err != nil {
-			c.Log.Error("Failed to send AI response", "error", err)
-		}
+			aiEmbed := &discordgo.MessageEmbed{
+				Author:      &discordgo.MessageEmbedAuthor{Name: "Luna Assistantによる一次回答", IconURL: s.State.User.AvatarURL("")},
+				Description: textResp.Text,
+				Color:       0x4a8cf7,
+				Footer:      &discordgo.MessageEmbedFooter{Text: "これはLuna Assistantによる自動生成の回答です。問題が解決しない場合は、スタッフの対応をお待ちください。"},
+			}
+			if _, err := s.ChannelMessageSendEmbed(ch.ID, aiEmbed); err != nil {
+				c.Log.Error("Failed to send AI response", "error", err)
+			}
 	}()
 }
 
@@ -193,9 +197,13 @@ func (c *TicketCommand) confirmCloseTicket(s *discordgo.Session, i *discordgo.In
 		Type: discordgo.InteractionResponseChannelMessageWithSource,
 		Data: &discordgo.InteractionResponseData{
 			Embeds: []*discordgo.MessageEmbed{embed},
-			Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
-				discordgo.Button{Label: "アーカイブ", Style: discordgo.DangerButton, CustomID: ArchiveTicketButtonID},
-			}}}
+			Components: []discordgo.MessageComponent{
+				discordgo.ActionsRow{
+					Components: []discordgo.MessageComponent{
+						discordgo.Button{Label: "アーカイブ", Style: discordgo.DangerButton, CustomID: ArchiveTicketButtonID},
+					},
+				},
+			},
 			Flags: discordgo.MessageFlagsEphemeral,
 		},
 	})
